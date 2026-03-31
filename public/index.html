@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 小说生成器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background-color: #f5f5f5;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 30px;
+    }
+    
+    .tab-container {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #ddd;
+    }
+    
+    .tab {
+      padding: 15px 20px;
+      cursor: pointer;
+      background: #f9f9f9;
+      border: none;
+      font-size: 16px;
+      font-weight: bold;
+      color: #666;
+      transition: all 0.3s ease;
+    }
+    
+    .tab.active {
+      background: white;
+      color: #3498db;
+      border-bottom: 2px solid #3498db;
+    }
+    
+    .tab-content {
+      padding: 20px;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #555;
+    }
+    
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+    
+    button {
+      background: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.3s ease;
+    }
+    
+    button:hover {
+      background: #2980b9;
+    }
+    
+    button:disabled {
+      background: #bdc3c7;
+      cursor: not-allowed;
+    }
+    
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #3498db;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .result {
+      margin-top: 20px;
+      padding: 20px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      min-height: 400px;
+      line-height: 1.8;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      white-space: pre-wrap;
+    }
+    
+    .tokens-info {
+      margin-top: 10px;
+      padding: 10px;
+      background: #e3f2fd;
+      border-radius: 4px;
+      font-size: 14px;
+      color: #1976d2;
+    }
+    
+    h1, h2, h3 {
+      margin-top: 20px;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    
+    h1 {
+      font-size: 24px;
+      color: #2c3e50;
+    }
+    
+    h2 {
+      font-size: 20px;
+      color: #34495e;
+    }
+    
+    h3 {
+      font-size: 18px;
+      color: #7f8c8d;
+    }
+    
+    p {
+      margin-bottom: 15px;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+    
+    .tab-content {
+      padding: 30px;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 30px;
+    }
+    
+    .novel-list {
+      margin-top: 20px;
+    }
+    
+    .novel-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+    
+    .novel-item:hover {
+      background: #f5f5f5;
+    }
+    
+    .novel-item button {
+      background: #e74c3c;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    
+    .novel-item button:hover {
+      background: #c0392b;
+    }
+    
+    .novel-content {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f9f9f9;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+      white-space: pre-wrap;
+    }
+    
+    .error {
+      color: #e74c3c;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI 小说生成器</h1>
+    
+    <div class="tab-container">
+      <div class="tabs">
+        <button class="tab active" data-tab="generate">生成小说</button>
+        <button class="tab" data-tab="manage">管理小说</button>
+        <button class="tab" data-tab="library">资料库</button>
+        <button class="tab" data-tab="settings">设置</button>
+      </div>
+      
+      <div class="tab-content" id="generate">
+        <form id="generate-form">
+          <div class="form-group">
+            <label for="model">模型选择</label>
+            <input type="text" id="model" placeholder="输入模型名称，例如：deepseek-ai/deepseek-vl-7b-chat" value="deepseek-ai/deepseek-vl-7b-chat" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="title">小说标题</label>
+            <input type="text" id="title" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="type">小说类型</label>
+            <input type="text" id="type" placeholder="输入小说类型，例如：科幻、悬疑、爱情等" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="wordCount">字数要求</label>
+            <input type="number" id="wordCount" placeholder="输入字数，例如：1000" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="style">文风设定（可选）</label>
+            <input type="text" id="style" placeholder="输入文风，例如：细腻、豪放、悬疑等">
+          </div>
+          
+          <div class="form-group">
+            <label for="requirements">写作要求（可选，优先级最高）</label>
+            <textarea id="requirements" placeholder="输入具体的写作要求，例如：使用第一人称叙述、加入心理描写、避免使用方言等"></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label for="outline">故事大纲（可选）</label>
+            <textarea id="outline"></textarea>
+          </div>
+          
+          <button type="submit" id="generate-btn">生成小说</button>
+        </form>
+        
+        <div class="result" id="result"></div>
+        <div class="error" id="error"></div>
+      </div>
+      
+      <div class="tab-content" id="manage" style="display: none;">
+        <h3>我的小说</h3>
+        <div class="novel-list" id="novel-list"></div>
+        <div class="novel-content" id="novel-content"></div>
+      </div>
+      
+      <div class="tab-content" id="library" style="display: none;">
+        <h3>资料库</h3>
+        <div class="form-group">
+          <label for="prompt-title">提示词标题</label>
+          <input type="text" id="prompt-title" placeholder="输入提示词标题">
+        </div>
+        <div class="form-group">
+          <label for="prompt-content">提示词内容</label>
+          <textarea id="prompt-content" placeholder="输入提示词内容"></textarea>
+        </div>
+        <button id="save-prompt">保存提示词</button>
+        <div class="prompt-list" id="prompt-list"></div>
+      </div>
+      
+      <div class="tab-content" id="settings" style="display: none;">
+        <h3>设置</h3>
+        <div class="form-group">
+          <label for="api-key">SiliconFlow API Key</label>
+          <input type="text" id="api-key" placeholder="输入你的 API Key">
+        </div>
+        <button id="save-api-key">保存 API Key</button>
+        <div class="message" id="settings-message"></div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // 标签切换
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        // 移除所有标签的 active 类
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        // 添加当前标签的 active 类
+        tab.classList.add('active');
+        
+        // 隐藏所有内容
+        document.querySelectorAll('.tab-content').forEach(content => content.style.display = 'none');
+        // 显示当前标签的内容
+        const tabId = tab.dataset.tab;
+        document.getElementById(tabId).style.display = 'block';
+        
+        // 如果切换到管理标签，加载小说列表
+        if (tabId === 'manage') {
+          loadNovelList();
+        } else if (tabId === 'library') {
+          loadPrompts();
+        }
+      });
+    });
+    
+    // 生成小说
+    document.getElementById('generate-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const model = document.getElementById('model').value;
+      const title = document.getElementById('title').value;
+      const type = document.getElementById('type').value;
+      const wordCount = document.getElementById('wordCount').value;
+      const style = document.getElementById('style').value;
+      const requirements = document.getElementById('requirements').value;
+      const outline = document.getElementById('outline').value;
+      
+      const generateBtn = document.getElementById('generate-btn');
+      const result = document.getElementById('result');
+      const error = document.getElementById('error');
+      
+      // 显示加载状态
+      generateBtn.disabled = true;
+      generateBtn.innerHTML = '生成中... <span class="loading"></span>';
+      result.innerHTML = '';
+      error.innerHTML = '';
+      
+      try {
+        const response = await fetch('http://localhost:3000/api/generate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ model, title, type, wordCount, style, requirements, outline })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          // 解析 Markdown 内容
+          const parsedContent = parseMarkdown(data.content);
+          result.innerHTML = parsedContent;
+          // 保存按钮
+          const saveBtn = document.createElement('button');
+          saveBtn.textContent = '保存小说';
+          saveBtn.style.marginTop = '10px';
+          saveBtn.addEventListener('click', () => saveNovel(title, data.content));
+          result.appendChild(saveBtn);
+          
+          // 显示 Tokens 使用情况
+          if (data.tokens) {
+            const tokensInfo = document.createElement('div');
+            tokensInfo.className = 'tokens-info';
+            tokensInfo.innerHTML = `本次生成使用了 ${data.tokens} 个 Tokens`;
+            result.appendChild(tokensInfo);
+          }
+        } else {
+          error.innerHTML = data.error;
+        }
+      } catch (err) {
+        error.innerHTML = '网络错误，请检查服务器是否运行';
+        console.error(err);
+      } finally {
+        // 恢复按钮状态
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '生成小说';
+      }
+    });
+    
+    // 保存小说
+    async function saveNovel(title, content) {
+      try {
+        const response = await fetch('http://localhost:3000/api/save', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ title, content })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          alert('小说保存成功！');
+        } else {
+          alert('保存失败：' + data.error);
+        }
+      } catch (err) {
+        alert('网络错误，请检查服务器是否运行');
+        console.error(err);
+      }
+    }
+    
+    // 加载小说列表
+    async function loadNovelList() {
+      const novelList = document.getElementById('novel-list');
+      
+      try {
+        const response = await fetch('http://localhost:3000/api/novels');
+        const data = await response.json();
+        
+        if (data.success) {
+          novelList.innerHTML = '';
+          data.novels.forEach(novel => {
+            const item = document.createElement('div');
+            item.className = 'novel-item';
+            
+            const title = document.createElement('span');
+            title.textContent = novel.title;
+            title.style.cursor = 'pointer';
+            title.addEventListener('click', () => loadNovelContent(novel.filename));
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = '删除';
+            deleteBtn.addEventListener('click', () => deleteNovel(novel.filename));
+            
+            item.appendChild(title);
+            item.appendChild(deleteBtn);
+            novelList.appendChild(item);
+          });
+        } else {
+          novelList.innerHTML = '加载失败：' + data.error;
+        }
+      } catch (err) {
+        novelList.innerHTML = '网络错误，请检查服务器是否运行';
+        console.error(err);
+      }
+    }
+    
+    // 加载小说内容
+    async function loadNovelContent(filename) {
+      const novelContent = document.getElementById('novel-content');
+      
+      try {
+        const response = await fetch(`http://localhost:3000/api/novels/${filename}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          novelContent.innerHTML = data.content;
+        } else {
+          novelContent.innerHTML = '加载失败：' + data.error;
+        }
+      } catch (err) {
+        novelContent.innerHTML = '网络错误，请检查服务器是否运行';
+        console.error(err);
+      }
+    }
+    
+    // 删除小说
+    async function deleteNovel(filename) {
+      if (!confirm('确定要删除这篇小说吗？')) return;
+      
+      try {
+        const response = await fetch(`http://localhost:3000/api/novels/${filename}`, {
+          method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          loadNovelList();
+          document.getElementById('novel-content').innerHTML = '';
+        } else {
+          alert('删除失败：' + data.error);
+        }
+      } catch (err) {
+        alert('网络错误，请检查服务器是否运行');
+        console.error(err);
+      }
+    }
+    
+    // 保存 API Key
+    document.getElementById('save-api-key').addEventListener('click', async () => {
+      const apiKey = document.getElementById('api-key').value;
+      const message = document.getElementById('settings-message');
+      
+      try {
+        const response = await fetch('http://localhost:3000/api/settings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ apiKey })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          message.innerHTML = 'API Key 保存成功！';
+          message.style.color = '#27ae60';
+        } else {
+          message.innerHTML = '保存失败：' + data.error;
+          message.style.color = '#e74c3c';
+        }
+      } catch (err) {
+        message.innerHTML = '网络错误，请检查服务器是否运行';
+        message.style.color = '#e74c3c';
+        console.error(err);
+      }
+    });
+    
+    // 加载 API Key
+    async function loadApiKey() {
+      try {
+        const response = await fetch('http://localhost:3000/api/settings');
+        const data = await response.json();
+        
+        if (data.success && data.apiKey) {
+          document.getElementById('api-key').value = data.apiKey;
+        }
+      } catch (err) {
+        console.error('加载 API Key 失败:', err);
+      }
+    }
+    
+    // 保存提示词
+    document.getElementById('save-prompt').addEventListener('click', async () => {
+      const title = document.getElementById('prompt-title').value;
+      const content = document.getElementById('prompt-content').value;
+      
+      if (!title || !content) {
+        alert('请填写提示词标题和内容');
+        return;
+      }
+      
+      try {
+        const response = await fetch('http://localhost:3000/api/prompts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ title, content })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          alert('提示词保存成功！');
+          document.getElementById('prompt-title').value = '';
+          document.getElementById('prompt-content').value = '';
+          loadPrompts();
+        } else {
+          alert('保存失败：' + data.error);
+        }
+      } catch (err) {
+        alert('网络错误，请检查服务器是否运行');
+        console.error(err);
+      }
+    });
+    
+    // 加载提示词列表
+    async function loadPrompts() {
+      const promptList = document.getElementById('prompt-list');
+      
+      try {
+        const response = await fetch('http://localhost:3000/api/prompts');
+        const data = await response.json();
+        
+        if (data.success) {
+          promptList.innerHTML = '';
+          data.prompts.forEach(prompt => {
+            const item = document.createElement('div');
+            item.className = 'novel-item';
+            
+            const title = document.createElement('span');
+            title.textContent = prompt.title;
+            title.style.cursor = 'pointer';
+            title.addEventListener('click', () => {
+              document.getElementById('prompt-content').value = prompt.content;
+              document.getElementById('prompt-title').value = prompt.title;
+            });
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = '删除';
+            deleteBtn.addEventListener('click', () => deletePrompt(prompt.id));
+            
+            item.appendChild(title);
+            item.appendChild(deleteBtn);
+            promptList.appendChild(item);
+          });
+        } else {
+          promptList.innerHTML = '加载失败：' + data.error;
+        }
+      } catch (err) {
+        promptList.innerHTML = '网络错误，请检查服务器是否运行';
+        console.error(err);
+      }
+    }
+    
+    // 删除提示词
+    async function deletePrompt(id) {
+      if (!confirm('确定要删除这个提示词吗？')) return;
+      
+      try {
+        const response = await fetch(`http://localhost:3000/api/prompts/${id}`, {
+          method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          loadPrompts();
+        } else {
+          alert('删除失败：' + data.error);
+        }
+      } catch (err) {
+        alert('网络错误，请检查服务器是否运行');
+        console.error(err);
+      }
+    }
+    
+    // 记忆卡功能 - 总结内容
+    async function summarizeContent(content) {
+      try {
+        const response = await fetch('http://localhost:3000/api/summarize', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ content })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          return data.summary;
+        } else {
+          alert('总结失败：' + data.error);
+          return null;
+        }
+      } catch (err) {
+        alert('网络错误，请检查服务器是否运行');
+        console.error(err);
+        return null;
+      }
+    }
+    
+    // Markdown 解析函数
+    function parseMarkdown(text) {
+      // 处理标题
+      text = text.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+      text = text.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+      text = text.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+      
+      // 处理段落
+      text = text.replace(/\n\n/g, '</p><p>');
+      text = '<p>' + text + '</p>';
+      
+      // 处理换行
+      text = text.replace(/\n/g, '<br>');
+      
+      return text;
+    }
+    
+    // 初始化
+    window.onload = function() {
+      loadApiKey();
+    };
+  </script>
+</body>
+</html>

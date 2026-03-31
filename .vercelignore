@@ -1,0 +1,7 @@
+# 忽略的文件和目录
+api文档/
+novels/
+settings/
+prompts/
+技术说明文档.md
+使用文档.md
