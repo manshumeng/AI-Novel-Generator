@@ -366,13 +366,23 @@
       result.innerHTML = '';
       error.innerHTML = '';
       
+      // 获取 API Key
+      const apiKey = getApiKey();
+      
+      if (!apiKey) {
+        error.innerHTML = '请先设置 API Key';
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '生成小说';
+        return;
+      }
+      
       try {
         const response = await fetch('http://localhost:3000/api/generate', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ model, title, type, wordCount, style, requirements, outline })
+          body: JSON.stringify({ model, title, type, wordCount, style, requirements, outline, apiKey })
         });
         
         const data = await response.json();
@@ -510,48 +520,43 @@
       }
     }
     
-    // 保存 API Key
-    document.getElementById('save-api-key').addEventListener('click', async () => {
+    // 保存 API Key 到 localStorage
+    document.getElementById('save-api-key').addEventListener('click', () => {
       const apiKey = document.getElementById('api-key').value;
       const message = document.getElementById('settings-message');
       
-      try {
-        const response = await fetch('http://localhost:3000/api/settings', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ apiKey })
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-          message.innerHTML = 'API Key 保存成功！';
-          message.style.color = '#27ae60';
-        } else {
-          message.innerHTML = '保存失败：' + data.error;
-          message.style.color = '#e74c3c';
-        }
-      } catch (err) {
-        message.innerHTML = '网络错误，请检查服务器是否运行';
+      if (!apiKey) {
+        message.innerHTML = '请输入 API Key';
         message.style.color = '#e74c3c';
-        console.error(err);
+        return;
+      }
+      
+      try {
+        localStorage.setItem('siliconflow_api_key', apiKey);
+        message.innerHTML = 'API Key 保存成功！';
+        message.style.color = '#27ae60';
+      } catch (err) {
+        message.innerHTML = '保存失败：' + err.message;
+        message.style.color = '#e74c3c';
+        console.error('保存 API Key 失败:', err);
       }
     });
     
-    // 加载 API Key
-    async function loadApiKey() {
+    // 从 localStorage 加载 API Key
+    function loadApiKey() {
       try {
-        const response = await fetch('http://localhost:3000/api/settings');
-        const data = await response.json();
-        
-        if (data.success && data.apiKey) {
-          document.getElementById('api-key').value = data.apiKey;
+        const apiKey = localStorage.getItem('siliconflow_api_key');
+        if (apiKey) {
+          document.getElementById('api-key').value = apiKey;
         }
       } catch (err) {
         console.error('加载 API Key 失败:', err);
       }
+    }
+    
+    // 获取 API Key
+    function getApiKey() {
+      return localStorage.getItem('siliconflow_api_key') || '';
     }
     
     // 保存提示词

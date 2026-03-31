@@ -55,16 +55,19 @@ function getApiKey() {
 
 // 调用 SiliconFlow API 生成小说
 app.post('/api/generate', async (req, res) => {
-  const { model, title, type, wordCount, style, requirements, outline } = req.body;
+  const { model, title, type, wordCount, style, requirements, outline, apiKey } = req.body;
   
   // 验证参数
   if (!model || !title || !type || !wordCount) {
     return res.json({ success: false, error: '请填写必填字段' });
   }
   
+  // 验证 API Key
+  if (!apiKey) {
+    return res.json({ success: false, error: '请提供 API Key' });
+  }
+  
   try {
-    // 从存储文件获取 API Key
-    const apiKey = getApiKey();
     
     // 构建用户提示词
     let userPrompt = `请创作一篇题为《${title}》的${type}小说，字数在${wordCount}字左右，上下浮动10%。`;
